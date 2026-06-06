@@ -8,8 +8,9 @@ const db_1 = require("./db");
 const path_1 = __importDefault(require("path")); // 👈 ይህንን መስመር ከላይ ይጨምሩ
 const app = (0, express_1.default)();
 app.use(express_1.default.json());
-// This will now look for static files in the 'dist/public' folder
-app.use(express_1.default.static(path_1.default.join(process.cwd(), 'dist', 'public')));
+// Serves static files from the root 'public' folder
+const publicPath = path_1.default.join(process.cwd(), 'public');
+app.use(express_1.default.static(publicPath));
 const PORT = process.env.PORT || 3000;
 // 1. CREATE: Add a new user
 app.post('/users', async (req, res) => {
@@ -87,6 +88,14 @@ app.delete('/users/:id', async (req, res) => {
     }
 });
 // Start server engine
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+app.listen(PORT, async () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    try {
+        // Check database connection
+        await db_1.pool.query('SELECT 1');
+        console.log('✅ Database connected successfully.');
+    }
+    catch (err) {
+        console.error('❌ Database connection failed:', err.message);
+    }
 });

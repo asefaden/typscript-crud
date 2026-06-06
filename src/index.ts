@@ -6,11 +6,12 @@ import path from 'path'; // 👈 ይህንን መስመር ከላይ ይጨም�
 const app = express();
 app.use(express.json());
 
-// 👈 የድሮውን መስመር በዚህ ይተኩት (ይህ ሰርቨሩ ከየትኛውም ቦታ ቢነሳ ፎልደሩን በትክክል ያስገኝለታል)
-app.use(express.static(path.join(__dirname, '../public')));
+// Serves static files from the 'public' folder relative to the compiled index.js
+//const publicPath = path.join(process.cwd(), 'public');
+const publicPath = path.join(__dirname, 'public');
+app.use(express.static(publicPath));
 
 const PORT = process.env.PORT || 3000;
-
 
 // User Data Type Definition
 interface User extends RowDataPacket {
@@ -105,6 +106,13 @@ app.delete('/users/:id', async (req: Request, res: Response): Promise<void> => {
 });
 
 // Start server engine
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+app.listen(PORT, async () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    try {
+        // Check database connection
+        await pool.query('SELECT 1');
+        console.log('✅ Database connected successfully.');
+    } catch (err: any) {
+        console.error('❌ Database connection failed:', err.message);
+    }
 });
