@@ -3,13 +3,14 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+require("dotenv/config");
 const express_1 = __importDefault(require("express"));
 const db_1 = require("./db");
-const path_1 = __importDefault(require("path")); // 👈 ይህንን መስመር ከላይ ይጨምሩ
+const path_1 = __importDefault(require("path"));
 const app = (0, express_1.default)();
 app.use(express_1.default.json());
-// Serves static files from the root 'public' folder
-const publicPath = path_1.default.join(process.cwd(), 'public');
+// Serves static files from the 'public' folder relative to the compiled index.js
+const publicPath = path_1.default.join(__dirname, 'public');
 app.use(express_1.default.static(publicPath));
 const PORT = process.env.PORT || 3000;
 // 1. CREATE: Add a new user
