@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Awesome CRUD Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="toast">Notification Message</div>
+
+    <div class="container">
+        <header>
+            <h1>User Directory</h1>
+            <p class="subtitle">Manage system users efficiently with zero friction</p>
+        </header>
+        
+        <!-- ፎርም -->
+        <form id="userForm">
+            <input type="hidden" id="userId">
+            <input type="text" id="name" placeholder="Full Name" required>
+            <input type="email" id="email" placeholder="Email Address" required>
+            <button type="submit" id="submitBtn" class="btn-primary">Add User</button>
+            <div id="editActions" class="form-group-full" style="display: none;">
+                <button type="button" id="cancelBtn" class="btn-secondary">Cancel</button>
+                <button type="submit" id="updateBtn" class="btn-primary" style="background: var(--success);">Save Changes</button>
+            </div>
+        </form>
+
+        <!-- በይነተገናኝ የፍለጋ ሳጥን -->
+        <div class="search-container">
+            <input type="text" id="searchBar" placeholder="Type name or email to search instantly...">
+        </div>
+
+        <!-- የተጠቃሚዎች ዝርዝር ማሳያ -->
+        <ul id="userList"></ul>
+    </div>
+
+    <script>
+        let allUsers = []; // የአሁኑን መረጃዎች በጊዚያዊነት ለመያዝ
+        const form = document.getElementById('userForm');
+        const list = document.getElementById('userList');
+        const userIdInput = document.getElementById('userId');
+        const nameInput = document.getElementById('name');
+        const emailInput = document.getElementById('email');
+        const submitBtn = document.getElementById('submitBtn');
+        const editActions = document.getElementById('editActions');
+        const searchBar = document.getElementById('searchBar');
+
+        // 1. Toast ማሳወቂያ ማሳያ ተግባር
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            if(type === 'danger') toast.style.background = 'var(--danger)';
+            else if(type === 'warning') toast.style.background = 'var(--warning)';
+            else toast.style.background = 'var(--success)';
+            
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // 2. READ ALL: ሁሉንም ተጠቃሚዎች መጫን
+        async function fetchUsers() {
+            try {
+                const res = await fetch('/users');
+                if (!res.ok) throw new Error();
+                allUsers = await res.json();
+                renderUsers(allUsers);
+            } catch (err) {
+                list.innerHTML = `<div class="empty-state" style="color: var(--danger);">⚠️ Could not connect to the database. Check your connection or port timeout.</div>`;
+            }
+        }
+
+        // 3. RENDER USERS: መረጃዎችን በዝርዝር ማሳየት
+        function renderUsers(users) {
+            if (users.length === 0) {
+                list.innerHTML = `<div class="empty-state">No directory entries found matching the criteria.</div>`;
+                return;
+            }
+            list.innerHTML = users.map(u => `
+                <li>
+                    <div class="user-info">
+                        <span class="user-name">${u.name}</span>
+                        <span class="user-email">${u.email}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-edit" onclick="startEdit(${u.id}, '${u.name}', '${u.email}')">Edit</button>
+                        <button class="btn-delete" onclick="deleteUser(${u.id})">Delete</button>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        // 4. LIVE SEARCH: በይነተገናኝ ፍለጋ
+        searchBar.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = allUsers.filter(u => 
+                u.name.toLowerCase().includes(term) || 
+                u.email.toLowerCase().includes(term)
+            );
+            renderUsers(filtered);
+        });
+
+        // 5. CREATE or UPDATE
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = userIdInput.value;
+            const name = nameInput.value;
+            const email = emailInput.value;
+
+            const isEdit = id !== "";
+            const url = isEdit ? `/users/${id}` : '/users';
+            const method = isEdit ? 'PUT' : 'POST';
+
+            try {
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email })
+                });
+                if(!res.ok) throw new Error();
+                
+                showToast(isEdit ? "User profile updated successfully!" : "New user registered successfully!");
+                resetForm();
+                fetchUsers();
+            } catch (err) {
+                showToast("Operation failed. Database error.", "danger");
+            }
+        });
+
+        // 6. EDIT MODE
+        function startEdit(id, name, email) {
+            userIdInput.value = id;
+            nameInput.value = name;
+            emailInput.value = email;
+            submitBtn.style.display = "none";
+            editActions.style.display = "flex";
+            window.scrollTo({ top: 0, behavior: 'smooth' }); // ወደ ፎርሙ ቀስ ብሎ ይወጣል
+        }
+
+        // 7. CANCEL/RESET
+        document.getElementById('cancelBtn').addEventListener('click', resetForm);
+
+        function resetForm() {
+            form.reset();
+            userIdInput.value = "";
+            submitBtn.style.display = "block";
+            editActions.style.display = "none";
+        }
+
+        // 8. DELETE
+        async function deleteUser(id) {
+            if (confirm("Are you sure you want to completely remove this user?")) {
+                try {
+                    const res = await fetch(`/users/${id}`, { method: 'DELETE' });
+                    if(!res.ok) throw new Error();
+                    showToast("User permanently removed from the register.", "warning");
+                    fetchUsers();
+                } catch(err) {
+                    showToast("Could not delete user.", "danger");
+                }
+            }
+        }
+
+        // ገጹ ሲከፈት መረጃዎችን መጫን
+        fetchUsers();
+    </script>
+</body>
+</html>
