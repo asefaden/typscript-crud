@@ -1,13 +1,13 @@
+import 'dotenv/config';
 import express, { Request, Response } from 'express';
 import { pool } from './db';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
-import path from 'path'; // 👈 ይህንን መስመር ከላይ ይጨምሩ
+import path from 'path';
 
 const app = express();
 app.use(express.json());
 
 // Serves static files from the 'public' folder relative to the compiled index.js
-//const publicPath = path.join(process.cwd(), 'public');
 const publicPath = path.join(__dirname, 'public');
 app.use(express.static(publicPath));
 
